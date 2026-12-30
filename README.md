@@ -9,7 +9,7 @@ Solid ships, shaded planets, nebulae and round explosions on an unmodified 3.5 M
 
 **[⬇ Download umbra.tap](https://github.com/slvslvslv/zx-umbra/raw/main/umbra.tap)** (version 1.1, 59 KB, one tape for all four machines)
 
-**[⬇ Download umbra-plus3.dsk](umbra-plus3.dsk?raw=true)** (version 1.1, disk image for the Spectrum +3)
+**[⬇ Download umbra-plus3.dsk](https://github.com/slvslvslv/zx-umbra/raw/main/umbra-plus3.dsk)** (version 1.1, disk image for the Spectrum +3)
 
 ## In motion
 
