@@ -77,7 +77,8 @@ After that no wrong half wave was found in several hundred. A nasty detail: if t
 ## The AY music on POKEY
 
 In the game the original music still computes the registers of an AY chip, 50 times a second, and [pokey.asm](atari/pokey.asm) turns them into POKEY's.
-Three voices with exact pitch are too much for POKEY, so the **lowest voice** always gets the two joined channels with 16 bit, where errors would be heard most.
+Three voices with exact pitch are too much for POKEY, so the **lowest voice** gets the two joined channels with 16 bit, where errors would be heard most.
+It may only take them when it starts a note: moving a voice that is still sounding makes a click, and The Blue Danube had about 350 of them per minute before.
 
 ## Memory and loading
 

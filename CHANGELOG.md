@@ -2,6 +2,10 @@
 
 The changes of the ZX Spectrum version are in [original/CHANGELOG.md](original/CHANGELOG.md).
 
+## 1.1 – 2026-12-31
+
+- The Blue Danube at the stations crackled: notes that were still sounding moved to another channel of the sound chip. Now they stay. The fight music gains as well.
+
 ## 1.0 – 2026-12-31
 
 First release, based on Umbra 1.1 for the ZX Spectrum 128. For the Atari XL/XE with 320 KB, PAL.

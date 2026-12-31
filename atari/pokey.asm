@@ -2,6 +2,7 @@
 ;  The music computes the registers of an AY chip (AYB); here they become POKEY's.
 ;  The lowest voice gets channels 1+2 (16 bits at 1.77 MHz: exact), the others channels 3 and 4
 ;  (8 bits at 64 kHz), a voice with noise always one of these two.
+;  Test: tools/voice_hops.py
 ; ============================================================================
 pk_bass   = pk
 pk_chan   = pk+1
@@ -40,12 +41,88 @@ po1     lda AYB+8,x
         stx pk_bass
 po3     dex
         bpl po1
+        ; ---- A voice that goes on sounding stays on its channel: every move would be a click.
+        ; The lowest one takes channels 1+2 only when it starts a note, or when 8 bits are not enough for it
+        ldy bass_voice
         ldx pk_bass
-        bmi po4
+        bmi no_tone_at_all
+        cpx bass_voice
+        beq channels_known
+        lda AYB+8,y
+        beq bass_is_free
+        lda AYB+7
+        and noise_bit,y
+        beq change_bass                 ; noise is not possible on 1+2
+bass_is_free
+        lda last_volume,x
+        cmp AYB+8,x
+        bcs not_a_new_note
+        lda AYB+8,y                     ; louder than before: a new note
+        beq change_bass
+        lda pk_best
+        cmp #<BETTER_16_BITS
+        lda pk_best+1
+        sbc #>BETTER_16_BITS
+        bcs change_bass
+not_a_new_note
+        lda pk_best
+        cmp #<LOWEST_8_BITS
+        lda pk_best+1
+        sbc #>LOWEST_8_BITS
+        bcc channels_known
+        lda AYB+8,y
+        beq change_bass
+        tya
+        asl @                           ; two bytes per period
+        tay
+        lda AYB,y
+        cmp #<LOWEST_8_BITS
+        lda AYB+1,y
+        sbc #>LOWEST_8_BITS
+        bcs channels_known              ; the other one needs the 16 bits as well
+change_bass                             ; the two voices swap their channels, the third one stays
+        ldy bass_voice
+        lda voice_channel,x
+        sta voice_channel,y
+        stx bass_voice
+        jmp channels_known
+no_tone_at_all
+        lda AYB+8,y
+        beq channels_known
+        lda AYB+7
+        and noise_bit,y
+        bne channels_known
+        ldx #2                          ; noise needs channel 3 or 4: that of a silent voice
+find_silent
+        lda AYB+8,x
+        beq change_bass
+        dex
+        bpl find_silent
+channels_known
+        ldx #2
+keep_volume
+        lda AYB+8,x
+        sta last_volume,x
+        dex
+        bpl keep_volume
+
+        ldx bass_voice                  ; ---- channels 1+2
+        lda AYB+7
+        and tone_bit,x
+        bne po4
+        lda AYB+7
+        and noise_bit,x
+        beq po4
         jsr ay_volume
+        beq po4
         ora #$A0
         sta AUDC2
-        lda pk_best                     ; period * 8 - 7
+        txa
+        asl @
+        tay
+        lda AYB+1,y
+        sta pk_best+1
+        lda AYB,y                       ; period * 8 - 7
         .rept 3
         asl @
         rol pk_best+1
@@ -60,14 +137,11 @@ po3     dex
 po4     lda #0
         sta AUDC2
 po5     ; ---- the other two
-        lda #0
-        sta pk_chan
         ldx #0
-po6     cpx pk_bass
+po6     cpx bass_voice
         beq po8
-        ldy pk_chan
-        cpy #4
-        bcs po9
+        lda voice_channel,x
+        sta pk_chan
         jsr ay_volume
         beq po10
         lda AYB+7
@@ -78,7 +152,7 @@ po6     cpx pk_bass
         sta AUDF3,y
         lda pk_vol
         ora #$80
-        bne po11
+        bne po10
 po7     lda AYB+7
         and tone_bit,x
         beq po12
@@ -99,22 +173,17 @@ po12    stx pk_best
         sta AUDF3,y
         lda pk_vol
         ora #$A0
-po11
 po10    sta AUDC3,y
-        inc pk_chan
-        inc pk_chan
 po8     inx
         cpx #3
         bne po6
-po9     ldy pk_chan
-        cpy #4
-        bcs po13
-        lda #0
-        sta AUDC3,y
-        inc pk_chan
-        inc pk_chan
-        bne po9
-po13    rts
+        rts
+
+LOWEST_8_BITS = 900                     ; from this period on channels 3 and 4 play octaves too high
+BETTER_16_BITS = 440                    ; from here on a new note gets them: some bass notes start here and then drop an octave
+bass_voice      dta 0                   ; the voice on channels 1+2
+voice_channel   dta 0,0,2               ; of the others: 0 = channel 3, 2 = channel 4
+last_volume     dta 0,0,0
 
 ; A = pk_vol = volume of voice X
 ay_volume
