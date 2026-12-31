@@ -1,0 +1,1 @@
+HELP_PAGES = 6

@@ -1,0 +1,196 @@
+; ============================================================================
+;  The music computes the registers of an AY chip (AYB); here they become POKEY's.
+;  The lowest voice gets channels 1+2 (16 bits at 1.77 MHz: exact), the others channels 3 and 4
+;  (8 bits at 64 kHz), a voice with noise always one of these two.
+; ============================================================================
+pk_bass   = pk
+pk_chan   = pk+1
+pk_vol    = pk+2
+pk_lo     = pk+3
+pk_hi     = pk+4
+pk_best   = pk+5                        ; 2 bytes
+pk_high   = pk+7
+pokeyOut
+        ldx #2                          ; ---- which voice is the lowest?
+        lda #255
+        sta pk_bass
+        lda #0
+        sta pk_best
+        sta pk_best+1
+po1     lda AYB+8,x
+        beq po3
+        lda AYB+7
+        and tone_bit,x
+        bne po3                         ; no tone
+        lda AYB+7
+        and noise_bit,x
+        beq po3                         ; noise
+        txa
+        asl @
+        tay
+        lda AYB,y
+        cmp pk_best
+        lda AYB+1,y
+        sbc pk_best+1
+        bcc po3
+        lda AYB,y
+        sta pk_best
+        lda AYB+1,y
+        sta pk_best+1
+        stx pk_bass
+po3     dex
+        bpl po1
+        ldx pk_bass
+        bmi po4
+        jsr ay_volume
+        ora #$A0
+        sta AUDC2
+        lda pk_best                     ; period * 8 - 7
+        .rept 3
+        asl @
+        rol pk_best+1
+        .endr
+        sec
+        sbc #7
+        sta AUDF1
+        lda pk_best+1
+        sbc #0
+        sta AUDF2
+        jmp po5
+po4     lda #0
+        sta AUDC2
+po5     ; ---- the other two
+        lda #0
+        sta pk_chan
+        ldx #0
+po6     cpx pk_bass
+        beq po8
+        ldy pk_chan
+        cpy #4
+        bcs po9
+        jsr ay_volume
+        beq po10
+        lda AYB+7
+        and noise_bit,x
+        bne po7
+        lda AYB+6                       ; noise
+        and #31
+        sta AUDF3,y
+        lda pk_vol
+        ora #$80
+        bne po11
+po7     lda AYB+7
+        and tone_bit,x
+        beq po12
+        lda #0
+        beq po10
+po12    stx pk_best
+        txa
+        asl @
+        tax
+        lda AYB,x
+        sta pk_lo
+        lda AYB+1,x
+        and #15
+        sta pk_hi
+        jsr divide_period
+        ldx pk_best
+        ldy pk_chan
+        sta AUDF3,y
+        lda pk_vol
+        ora #$A0
+po11
+po10    sta AUDC3,y
+        inc pk_chan
+        inc pk_chan
+po8     inx
+        cpx #3
+        bne po6
+po9     ldy pk_chan
+        cpy #4
+        bcs po13
+        lda #0
+        sta AUDC3,y
+        inc pk_chan
+        inc pk_chan
+        bne po9
+po13    rts
+
+; A = pk_vol = volume of voice X
+ay_volume
+        lda AYB+8,x
+        cmp #16
+        bcc av1
+        lda ticks                       ; the envelope: it breathes slowly
+        lsr @
+        lsr @
+        lsr @
+        lsr @
+        cmp #8
+        bcc *+4
+        eor #15
+av1     tay
+        lda volumes,y
+        sta pk_vol
+        ldy pk_chan
+        lda pk_vol                      ; (Z = silent)
+        rts
+volumes dta 0,1,1,1,1,2,2,3,3,4,5,6,7,8,9,10
+tone_bit        dta 1,2,4
+noise_bit       dta 8,16,32
+
+; period * 73 / 256 - 1; too low for 8 bits: some octaves higher
+divide_period
+        lda pk_lo                       ; * 9
+        sta pk_best+1
+        lda pk_hi
+        sta pk_high
+        pha
+        lda pk_lo
+        .rept 3
+        asl @
+        rol pk_hi
+        .endr
+        clc
+        adc pk_lo
+        sta pk_lo
+        pla
+        adc pk_hi
+        sta pk_hi                       ; P * 9 (16 bits)
+        lda #0
+        .rept 3
+        asl pk_lo
+        rol pk_hi
+        rol @
+        .endr                           ; P * 72 (24 bits)
+        tay
+        lda pk_lo                       ; + P
+        clc
+        adc pk_best+1
+        sta pk_lo
+        lda pk_hi
+        adc pk_high
+        sta pk_hi
+        bcc *+3
+        iny
+        clc
+        lda pk_lo                       ; rounded (and the 0.14 * P that are missing)
+        adc #163
+        bcc dp0
+        inc pk_hi
+        bne dp0
+        iny
+dp0     tya
+        ldy pk_hi
+        sty pk_lo
+        tay
+        beq dp2
+dp1     lsr @
+        ror pk_lo
+        cmp #0
+        bne dp1
+dp2     lda pk_lo
+        beq *+5
+        sec
+        sbc #1
+        rts
