@@ -14,6 +14,8 @@ You need an **Atari XL or XE with 320 KB or more** (Rambo, Compy, 576K, 1088K), 
 
 **[♫ Listen to the title music](https://github.com/heaven6502/umbra-atari/raw/main/music/umbra_title.wav)** (WAV, 92 seconds, 8 MB; rendered by the Hardbass tracker, not recorded from the Atari)
 
+**[📦 Complete package (zip)](https://github.com/heaven6502/umbra-atari/releases/download/atari-1.0/umbra_atari_1.0.zip)**: game, title music, screenshots and notes. All files are on the [release page](https://github.com/heaven6502/umbra-atari/releases/latest).
+
 What is in this version: [release notes](CHANGELOG.md).
 
 ## In motion
