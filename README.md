@@ -12,6 +12,10 @@ This is a port of [**Umbra** for the ZX Spectrum 128](https://github.com/slvslvs
 You need an **Atari XL or XE with 320 KB or more** (Rambo, Compy, 576K, 1088K), PAL. In an emulator such as
 [Altirra](https://www.virtualdub.org/altirra.html): choose XL/XE, PAL and 320K memory, then open the file.
 
+**[♫ Listen to the title music](https://github.com/heaven6502/umbra-atari/raw/main/music/umbra_title.wav)** (WAV, 92 seconds, 8 MB; rendered by the Hardbass tracker, not recorded from the Atari)
+
+What is in this version: [release notes](CHANGELOG.md).
+
 ## In motion
 
 Recorded in Altirra at true speed.
@@ -20,7 +24,8 @@ Recorded in Altirra at true speed.
 |---|---|
 | ![Two pirates attack](media/fight.gif) Pirates attack | ![The hyperspace whirl](media/hyperspace.gif) Hyperspace, 50 pictures per second |
 | ![Out of the station](media/launch.gif) Launch | ![Station with its planet](media/station.png) In the station |
-| ![Star map](media/star-map.png) Star map | ![Loading screen](media/loading.png) Loading |
+| ![Star map](media/star-map.png) Star map | ![Fight with a pirate](media/fight.png) Two pirates |
+| ![Title](media/title.png) Title | ![Loading screen](media/loading.png) Loading |
 
 ## The game
 
@@ -55,9 +60,14 @@ Speed: 25 pictures per second in open space, 16 and more with ships at a distanc
 - Tested in the Altirra emulator only, not yet on a real Atari and not on NTSC.
 - Loading unpacks 155 KB, which takes about 4 seconds on top of the drive.
 
+## How the port works
+
+**[From the Spectrum to the Atari](PORTING.md)**: how a script translated the Z80 code, how the ships are filled without filling a face, colour in a mode that has none,
+and why the title music crackled.
+
 ## Source code
 
-How it works, the memory map, building and testing: [TECHNICAL.md](TECHNICAL.md).
+Memory map, building and testing: [TECHNICAL.md](TECHNICAL.md).
 
 | Folder | |
 |---|---|
@@ -65,7 +75,7 @@ How it works, the memory map, building and testing: [TECHNICAL.md](TECHNICAL.md)
 | [original](original) | the ZX Spectrum version, untouched, with its own [README](original/README.md) |
 | [z80](z80) | its source with the changes for the port, made by `tools/patch_z80.py` |
 | [tools](tools) | translator, build, tests |
-| [text](text), [music](music) | help pages, title song |
+| [text](text), [music](music) | help pages, title song and its WAV |
 
 ## Credits
 

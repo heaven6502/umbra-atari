@@ -1,6 +1,6 @@
 # How the Atari version of Umbra works
 
-The game itself, download and keys: [README.md](README.md).
+The game itself, download and keys: [README.md](README.md). The story of the port and its tricks: [PORTING.md](PORTING.md).
 
 ## What is different from the original
 - The view has one brightness instead of colours: every colour pair became a dither density (`tools/tables.py`), clouds are kept dim on purpose.
