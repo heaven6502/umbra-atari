@@ -1,0 +1,8 @@
+* text=auto
+*.bin binary
+*.xex binary
+*.tap binary
+*.dsk binary
+*.scr binary
+*.png binary
+*.gif binary
