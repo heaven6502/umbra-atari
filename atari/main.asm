@@ -190,6 +190,11 @@ bo5     sta AUDF1,x
         dex
         bpl bo5
         sta IRQEN
+        lda #$3C                        ; no interrupts from the serial bus: a device may have left them on
+        sta PACTL
+        sta PBCTL
+        lda PORTA                       ; (reading clears a pending one)
+        lda PORTB
         lda #3
         sta SKCTL
         lda #$50                        ; channel 1 at 1.77 MHz, joined with 2
@@ -243,13 +248,11 @@ bo8     .rept 5,#
         cli
         jmp game
         .print 'resident code ends ', *
-        ert *>$1F00                     ; tables of title_kernel.asm, all in one page
-        :[$1F00-*] dta 0
-        icl 'gen/title_places.asm'
-title_hue               dta $E0,$E0,$F0,$F0,$20,$20,$30,$30,$40,$40,$50
-title_luminance         dta $0E,$0C,$0C,$0A,$0C,$0A,$0A,$08,$0A,$08,$0A
-TITLE_BANDS             = *-title_luminance
-title_tables_end        = *-1
+; bars of the title (colors.asm), one entry for every 4 lines from the blank line above the logo to the last line
+title_hue               dta $00,$E0,$E0,$F0,$F0,$20,$20,$30,$30,$40,$40,$50
+                        :26 dta $00
+title_luminance         dta $0E,$0E,$0C,$0C,$0A,$0C,$0A,$0A,$08,$0A,$08,$0A
+                        :26 dta $0E
         icl 'help_kernel.asm'
         .print 'help kernel ends ', *
         ert *>$2000
@@ -296,8 +299,6 @@ help_list       dta $70,$70,$70,$42,a(HELP_SCREEN)
         ert *>PM_MEMORY+$300             ; shapes of the players: colors.asm
         :[PM_MEMORY_2-*] dta 0
         icl 'title_irq.asm'
-        icl 'title_kernel.asm'
-        .print 'title kernel ends ', *
         .print 'title interrupts end ', *
         ert *>PM_MEMORY_2+$400
 resident_end

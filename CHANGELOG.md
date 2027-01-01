@@ -2,6 +2,11 @@
 
 The changes of the ZX Spectrum version are in [original/CHANGELOG.md](original/CHANGELOG.md).
 
+## 1.2 – 2027-01-01
+
+- **Fixed: crash on real hardware at the title screen**, after a few seconds. The emulator never showed it. The colours of the logo and the music interrupts are written again, much simpler: bars of colour behind the logo instead of players, and no more changes to return addresses on the stack.
+- Interrupts of the serial bus are switched off at the start, in case a disk device left them on.
+
 ## 1.1 – 2026-12-31
 
 - The Blue Danube at the stations crackled: notes that were still sounding moved to another channel of the sound chip. Now they stay. The fight music gains as well.

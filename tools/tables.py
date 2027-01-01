@@ -94,43 +94,6 @@ shapes("pm_hud.bin", cells, (3, 9, 17, 24))
 b = bytearray((G / "pm_hud.bin").read_bytes())
 for l in range(48, 64): b[64 + l] = 255 if l % 8 < 7 else 0
 out("pm_hud.bin", b)
-# The logo: one object per letter (players U M B R, missiles 0-2 A), one bit = 4 color clocks = 8 pixels. The letters lean,
-# so the interrupt moves every object to its best place for each band of 4 lines. x here: color clocks from the left edge
-lit = [[(logo[l * 30 + x // 8] << x % 8 | logo[l * 30 + (x + 1) // 8] << (x + 1) % 8) & 128 > 0 for x in range(0, 240, 2)] for l in range(48)]
-TOP, BOTTOM = (29.5, 52.5, 72.5, 92.5), (24, 47.5, 67.5, 91.5)      # gaps between the letters in lines 4 and 40
-def letters(l):                                 # set columns of every letter in this line
-    cut = [0]
-    for t, b in zip(TOP, BOTTOM):
-        g = t + (b - t) * (l - 4) / 36
-        cut.append(min((x for x in range(120) if not lit[l][x]), key=lambda x: abs(x - g)))
-    cut.append(120)
-    return [[x for x in range(cut[i], cut[i + 1]) if lit[l][x]] for i in range(5)]
-o, place = [0] * 320, [[0] * 5 for k in range(12)]
-for k in range(12):
-    band = [letters(l) for l in range(k * 4, k * 4 + 4)]
-    for i in range(5):
-        xs = [x for l in band for x in l[i]]
-        if not xs: continue
-        size = 32 if i < 4 else 24
-        old = place[k - 1][i] if k else 0       # one step to the left or none: the lean of the letter
-        good = [p for p in ((old, old - 1) if old else range(120)) if p <= min(xs) and p + size > max(xs)]
-        best = min(((sum(len({(x - p) // 4 for x in l[i]}) for l in band), -p) for p in good), default=None)
-        assert best, ("letter too wide", k, i)
-        p = -best[1]; place[k][i] = p
-for i in range(5):                              # empty bands: where the next one is
-    for k in range(10, -1, -1): place[k][i] = place[k][i] or place[k + 1][i]
-    for k in range(1, 12): place[k][i] = place[k][i] or place[k - 1][i]
-for l in range(4, 48):                          # next to a move the shape fits the old and the new place: room for the timing
-    k = l // 4
-    for i, xs in enumerate(letters(l)):
-        for q in {place[k][i], place[max(1, k - (l % 4 == 0))][i], place[min(11, k + (l % 4 == 3))][i]}:
-            for b in {(x - q) // 4 for x in xs}:
-                if i < 4 and 0 <= b < 8: o[64 + i * 64 + l] |= 128 >> b
-                if i == 4 and 0 <= b < 6: o[l] |= (2, 1, 8, 4, 32, 16)[b]
-out("pm_title.bin", o)
-(G / "title_places.asm").write_text("; written by tools/tables.py: places of the letters, bands 1..11\n" + "".join(
-    "title_place_%s dta %s\n" % (n, ",".join(str(64 + 4 + r[i] + d) for r in place[1:])) for n, i, d in
-    (("u", 0, 0), ("m", 1, 0), ("b", 2, 0), ("r", 3, 0), ("a0", 4, 0), ("a1", 4, 8), ("a2", 4, 16))))
 # ---- the planet when docked: beside the station and in the star map. Left half players 0+1, right half 2+3, all fourfold and
 # overlaid: colour 1, colour 2, both = colour 3. Every 2 lines the pairs move to the edge of the disc. For every bit of a
 # pair: which 8x8 cell of the picture tells its colour (cells at the edge ask their full neighbour)

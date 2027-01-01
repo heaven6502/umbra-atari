@@ -14,7 +14,7 @@ You need an **Atari XL or XE with 320 KB or more** (Rambo, Compy, 576K, 1088K), 
 
 **[♫ Listen to the title music](https://github.com/heaven6502/umbra-atari/raw/main/music/umbra_title.wav)** (WAV, 92 seconds, 8 MB; rendered by the Hardbass tracker, not recorded from the Atari)
 
-**[📦 Complete package (zip)](https://github.com/heaven6502/umbra-atari/releases/download/atari-1.1/umbra_atari_1.1.zip)**: game, title music, screenshots and notes. All files are on the [release page](https://github.com/heaven6502/umbra-atari/releases/latest).
+**[📦 Complete package (zip)](https://github.com/heaven6502/umbra-atari/releases/download/atari-1.2/umbra_atari_1.2.zip)**: game, title music, screenshots and notes. All files are on the [release page](https://github.com/heaven6502/umbra-atari/releases/latest).
 
 What is in this version: [release notes](CHANGELOG.md).
 
@@ -50,7 +50,7 @@ repair and upgrade your ship. Then pick one of 32 stars on the map and jump. The
 
 ## What is new on the Atari
 
-- **Hires in black and white, coloured with players and missiles:** the logo, the cockpit and the planets at the stations.
+- **Hires in black and white, with colour added:** players and missiles for the cockpit and the planets at the stations, bars of colour for the logo.
 - **Title music:** a dream trance version of the original tune, made with the [Hardbass tracker](https://github.com/heaven6502/hardbass-tracker): a lead with the pulse of a SID, kick, snare and bass as 4 bit samples. In the game POKEY plays the original music.
 - **Help pages** on the HELP key.
 - The game logic is the original Z80 code, translated to 6502 by a script. Graphics, sound and the kernel are written for the Atari.
@@ -59,13 +59,13 @@ Speed: 25 pictures per second in open space, 16 and more with ships at a distanc
 
 ## Good to know
 
-- Tested in the Altirra emulator only, not yet on a real Atari and not on NTSC.
+- Developed and tested in the Altirra emulator. Versions 1.0 and 1.1 crashed at the title screen on a real Atari: please use 1.2 or later. NTSC was tried in the emulator only.
 - Loading unpacks 155 KB, which takes about 4 seconds on top of the drive.
 
 ## How the port works
 
 **[From the Spectrum to the Atari](PORTING.md)**: how a script translated the Z80 code, how the ships are filled without filling a face, colour in a mode that has none,
-and why the title music crackled.
+and why the title crashed on a real Atari.
 
 ## Source code
 

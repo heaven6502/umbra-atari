@@ -193,7 +193,6 @@ ga1     stx n1
 
 ; ---------------------------------------------------------------- pictures
 drawCockpit
-        ldx #0
         jsr panelColors
         lda #<hud_picture
         ldx #>hud_picture
@@ -227,8 +226,7 @@ dc23    lda (ptr1),y
 
 drawLogo
         jsr clear_cockpit
-        ldx #1
-        jsr panelColors
+        jsr titleColors
         lda #<logo_picture
         ldx #>logo_picture
         sta ptr1

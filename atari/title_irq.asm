@@ -7,7 +7,7 @@
 ; This part is always there: interrupts, output, start and stop
 WITH_SID_PULSE                      = 1
 WITH_CHANNEL_3_TONES                = 0
-SHORTEST_HALF_WAVE                  = 600                   ; cycles; beside the logo a half wave waits up to 5 lines (title_kernel.asm)
+SHORTEST_HALF_WAVE                  = 600                   ; cycles; an interrupt may have to wait for the one of the colours, 2 lines
 SAMPLE_TIMER_START_VCOUNT           = 130                   ; line / 2 where timer 4 starts
 bass_pattern_pointer                = pk                    ; the variables of pokey.asm: that music is silent now
 lead_pattern_pointer                = pk+2
@@ -29,6 +29,9 @@ timer_4_confirm_value_1             = *+1                   ; the two values tha
 timer_4_confirm_value_2             = *+1
         lda #4
         sta IRQEN
+        lda music_is_due                                    ; see title_music_frame
+        beq end_of_sample_interrupt
+        jmp play_overdue_frame
 end_of_sample_interrupt
         pla                                                 ; NTSC: music_initialize writes dec samples_until_next_tick over these three bytes
         rti
@@ -111,6 +114,8 @@ load_first_half_wave_low
 load_first_half_wave_high
         lda #0
         sta AUDF1+2
+        lda music_is_due
+        bne play_overdue_frame
         pla
         rti
 load_second_half_wave_low
@@ -119,9 +124,29 @@ load_second_half_wave_low
 load_second_half_wave_high
         lda #0
         sta AUDF1+2
-end_of_pulse_interrupt
+        lda music_is_due
+        bne play_overdue_frame
         pla
         rti
+play_overdue_frame                                          ; the vertical blank came in the middle of an interrupt, its work is done here
+        lda #0
+        sta music_is_due
+        txa
+        pha
+        tya
+        pha
+        cld
+        jsr play_and_calculate
+        lda cur_port
+        sta PORTB
+        pla
+        tay
+        pla
+        tax
+        pla
+        rti
+music_is_due                        .byte 0
+music_is_calculating                .byte 0
 next_half_waves                     .byte 0,$FF,0,0         ; the two half waves of the next frame; $FF = no pulse
 pulse_movement_position             .byte 0                 ; place in the movement of the width
 half_wave_difference                .byte 0,0
@@ -217,9 +242,14 @@ no_title_music
 start_title_music
         ldy #0
         sty musReq
+        .ifdef TEST_NO_TITLE_MUSIC      ; tools/real_atari.py
+        beq no_title_music
+        .endif
         lda bank_table+bank_sound                           ; the song before does not go on
         sta PORTB
         sty musNow
+        sty music_is_due
+        sty music_is_calculating
         ldx title_music_is_on
         bne no_new_song
         inc title_music_is_on
@@ -229,71 +259,29 @@ start_title_music
 no_new_song
         lda title_music_is_on
         beq no_title_music
-        tsx                                                 ; did this vertical blank come in the middle of a music interrupt?
-        lda $0106,x
+        lda music_is_calculating                            ; the last frame is not ready: leave this one out
+        bne frame_without_music
+        tsx                                                 ; did this vertical blank come in the middle of another interrupt?
+        lda $0106,x                                         ; (its I flag)
         and #4
         beq play_and_calculate
         lda music_runs_on_ntsc
         bne calculate_only
-        lda $0107,x                                         ; then let it end first: it returns to music_after_interrupt
-        sta sample_source_pointer                           ; instead of the program. Is the A of the interrupt on the stack?
-        lda $0108,x
-        sta sample_source_pointer+1
-        ldy #0
-        lda (sample_source_pointer),y
-        cmp #$48                                            ; not yet: the next instruction is pha
-        beq return_address_found
-        cmp #$40                                            ; not any more: it is rti
-        beq return_address_found
-        inx
-return_address_found
-        lda $0109,x
-        sta interrupted_flags
-        and #$FB
-        sta $0109,x
-        lda $010A,x
-        sta interrupted_address
-        lda $010B,x
-        sta interrupted_address+1
-        lda #<music_after_interrupt
-        sta $010A,x
-        lda #>music_after_interrupt
-        sta $010B,x
+        inc music_is_due                                    ; then the music interrupt does the work when it is over, or the next one
+frame_without_music
         rts
 play_and_calculate
-        lda #39                                             ; (PAL: nobody counts them, see title_kernel.asm)
+        inc music_is_calculating
+        lda #39                                             ; (PAL: nobody counts them)
         sta samples_until_next_tick
         jsr music_output_frame
         cli                                                 ; samples and pulse go on while the next frame is calculated
+        jsr calculate_only
+        sei
+        lda #0
+        sta music_is_calculating
+        rts
 calculate_only
         lda bank_table+bank_title
         sta PORTB
         jmp music_calculate_frame
-
-music_after_interrupt                                       ; looks like an interrupt of the program, too
-        sta interrupted_a
-        lda interrupted_address+1
-        pha
-        lda interrupted_address
-        pha
-        lda interrupted_flags
-        pha
-        lda interrupted_a
-        pha
-        txa
-        pha
-        tya
-        pha
-        cld
-        jsr play_and_calculate
-        lda cur_port
-        sta PORTB
-        pla
-        tay
-        pla
-        tax
-        pla
-        rti
-interrupted_a       dta 0
-interrupted_flags   dta 0
-interrupted_address dta 0,0

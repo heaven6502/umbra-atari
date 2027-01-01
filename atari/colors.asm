@@ -1,7 +1,7 @@
 ; ============================================================================
 ;  Colour for the lower 64 lines: players and missiles lie over the bitmap (resident part: the interrupt).
 ;  In GR.8 a player gives its hue to the lit pixels; their luminance is that of COLPF1. The black around them gets
-;  the hue at luminance 0, a faint tint, so the shapes follow the picture (tools/tables.py: pm_hud, pm_title).
+;  the hue at luminance 0, a faint tint, so the shapes follow the picture (tools/tables.py: pm_hud).
 ;  All objects have fourfold width: one bit of a player or missile = one column of characters.
 ;  The four missiles are one more colour (fifth player, COLPF3). The DMA runs in these 64 lines only
 ; ============================================================================
@@ -86,24 +86,23 @@ left_hue        dta HUE_CYAN,   HUE_CYAN,  HUE_GREEN,  HUE_RED,   HUE_YELLOW, HU
 right_hue       dta HUE_CYAN,   HUE_GREEN, HUE_YELLOW, HUE_YELLOW,HUE_WHITE,  HUE_WHITE, HUE_YELLOW, HUE_YELLOW, 0
 row_job         dta $80,        1,         0,          0,         0,          0,         2,          4,          8
 
-; the title. Interrupt 1, the blank line above: the DMA, nothing else, it must be over before the next one. Interrupt 2 stays for the whole logo: title_kernel.asm
-FIRST_BAND      = FIRST_VCOUNT/2        ; VCOUNT / 2 in band 1
+; the title: no players. Bars of colour over the whole width, a new one every 4 lines of the logo. In GR.8 the hue of the pixels is that of
+; COLPF2, COLBK is the border beside them. VCOUNT says which bar: nothing to count, so a lost interrupt costs one bar for one frame.
+; Short, and it leaves the music interrupts enough time (tools/pulse_test.py)
 title_colors
         pha
-        lda VCOUNT                      ; the blank line below has an interrupt, too: nothing to do there
-        cmp #END_VCOUNT
-        bcs title_colors_end
-        lda #$3D
-        sta DMACTL
-        lda #3
-        sta GRACTL
-        lda #<title_kernel              ; the next interrupt goes straight there: it has no cycle to lose
-        sta color_interrupt+1
-        lda #>title_kernel
-        sta color_interrupt+2
-title_colors_end
-        pla
-        rti
+        txa
+        pha
+        lda VCOUNT
+        lsr @
+        tax
+        lda title_hue-FIRST_VCOUNT/2,x
+        sta WSYNC
+        sta COLPF2
+        sta COLBK
+        lda title_luminance-FIRST_VCOUNT/2,x
+        sta COLPF1
+        jmp color_exit
 
 ; docked: two pairs of overlaid players lie on the halves of the planet. Every 2 lines they move along its edge;
 ; the text below the view gets its full brightness back

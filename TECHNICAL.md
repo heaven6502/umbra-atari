@@ -41,8 +41,8 @@ MADS writes `build/umbra_raw.xex` (155 KB); `tools/pack.py` packs each piece wit
 |---|---|
 | $0200-$30FF | resident code, display lists, tables of squares |
 | $3110-$320F | places of the players on the planet |
-| $3300-$37FF, $3C00-$3FFF | shapes of the players: cockpit, logo or planet; second set for the planet ($3210 display list of the help pages, then free; $32F0/1 keys of the test build) |
-| $3800-$3B82 | title music: interrupts, two sample buffers, start and stop; from $3A30 `title_kernel.asm` (rest up to $3BFF free; its tables: page $1F00, behind them `help_kernel.asm`) |
+| $3300-$37FF, $3C00-$3FFF | shapes of the players: cockpit or planet; second set for the planet ($3210 display list of the help pages, then free; $32F0/1 keys of the test build) |
+| $3800-$3BFF | title music: interrupts, two sample buffers, start and stop, rest free (page $1F00: colours of the title, behind them `help_kernel.asm`) |
 | $4000-$7FFF | bank: ship, maps A, maps B, logic, game1, game2, balls, hud, sound, art, start image of $8000, title music (12 of the 16 banks of a 320 KB machine) |
 | $8000-$BFFF | tables, tiles, objects, polygon buffer $A100 |
 | $C000 / $E000 | the two views (32x128 lines each), $D800 cockpit, $F000 cell attributes, $F400 lists of cells |
@@ -50,13 +50,15 @@ MADS writes `build/umbra_raw.xex` (155 KB); `tools/pack.py` packs each piece wit
 Things to know
 - A player over GR.8 gives its hue to the lit pixels (their luminance is COLPF1) and a dark tint to the black ones, so its shape has to follow the picture.
 - P/M DMA runs only in the 64 lines below the view (a display list interrupt switches it on and off), when docked in the whole picture. The row is read from VCOUNT, nothing is counted.
-- Logo: one object per letter, moved every 4 lines along the lean. `TITLE_WAIT` in title_kernel.asm sets the moment; 4 and 5 are clean (`tools/logo_test.py`).
+- Title: no players. `title_colors` changes COLPF2 (hue of the pixels), COLBK (border) and COLPF1 every 4 lines; VCOUNT says which bar. The first version had one object per letter and a 44-line routine; it crashed on a real Atari. `logo_test.py` checks the colours.
 - Planet when docked, three colours: two overlaid fourfold players per half (PRIOR bit 5 ORs their hues), moved along the edge every 2 lines where needed (26 interrupts).
   `planetShapes` counts the pixels of every 8x8 cell of the finished picture and picks dark, middle or light; the limits are where the original changed its ink.
   The shapes go into the set that is not shown and appear with the page flip. Hues: `planet_first`, `planet_second`, `planet_mix` in colorset.asm.
 - The cockpit display list ends with a jump to view A: the interrupt must set DLISTL/H on **every** frame.
+- Lost interrupts: a 6502 loses a DLI or a vertical blank when an IRQ sequence begins in cycle 4 of its line. In the title every interrupt must be able to go missing. `tools/dli_loss.py` takes them away, `tools/title_stress.py phase|ram` restarts the timers at odd moments or fills unused memory with garbage (`UMBRA_MACHINE="video=ntsc"` and others), `tools/real_atari.py` builds the title without music or without colours to find a culprit on the real machine.
+- A vertical blank in the middle of a music interrupt only sets `music_is_due`; the interrupt does the work when it is over, or the next one. Nothing on the stack is changed.
 - AY music: a voice that goes on sounding stays on its POKEY channel, only a new low note may take the exact channels 1+2. Without that rule the waltz moved sounding voices about 350 times a minute, and each move clicked.
-- Title music: the samples lie in the bank, the vertical blank copies the next 39 into a buffer outside, so the interrupt switches no bank. Beside the logo one interrupt (`title_kernel.asm`) keeps the CPU for all 44 lines and does the music itself: per band of 4 lines places, colours, half wave of the lead, sample. Separate interrupts per band left about 150 free cycles in 456, up to 18 % of the lead's half waves there got the wrong length and the music crackled. No half wave may be shorter than `SHORTEST_HALF_WAVE` (600 cycles). Move the start line of timer 4 (`SAMPLE_TIMER_START_VCOUNT` and the WSYNCs in `title_player.asm`) and the samples beside the logo come late: check with `tools/sample_timing.py`, the lead with `tools/pulse_test.py`.
+- Title music: the samples lie in the bank, the vertical blank copies the next 39 into a buffer outside, so the interrupt switches no bank. The colour interrupts hold up the music by 2 lines at most (a half wave is reloaded after 301 cycles at the latest, `pulse_test.py`). No half wave may be shorter than `SHORTEST_HALF_WAVE` (600 cycles). Move the start line of timer 4 (`SAMPLE_TIMER_START_VCOUNT` and the WSYNCs in `title_player.asm`) and the samples beside the logo may come late: check with `tools/sample_timing.py`, the lead with `tools/pulse_test.py`.
 - Help (`help.asm` in bank art, `help_kernel.asm`): `readInput` does not return until the page is closed, so the game stands still. Letters and screen borrow $C000-$C7FF of view A and give them back. The vertical blank remembers the key for 25 frames, because the game asks only once per picture; pressed in a tunnel, the page opens afterwards or not at all.
 - `common.asm` lies at the same address in game1 and game2.
 - `.align` needs a fill value (`.align $100,0`), otherwise the segments of the XEX break.

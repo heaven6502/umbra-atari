@@ -21,6 +21,8 @@ panelPlain
         sta view_luminance
         sta COLPF1
         lda #0
+        sta COLPF2                      ; (the bars of the title)
+        sta COLBK
         sta planet_wanted
         sta planet_other
         jsr no_view_interrupts
@@ -304,32 +306,23 @@ planet_mix      dta %001001,%101101,%001001,%111001,%001001,%001001,%001001,%001
 cell_player_1   :128 dta 0
 cell_player_2   :128 dta 0
 
-; X = 0: cockpit, 1: title
+; the cockpit: players and missiles over the instruments
 panelColors
-        txa
-        pha
         jsr panelPlain
-        pla
-        tax
-        lda color_handler_low,x
+        lda #<cockpit_colors
         sta color_interrupt+1
-        lda color_handler_high,x
+        lda #>cockpit_colors
         sta color_interrupt+2
-        lda position_1,x
+        lda #64+4*9
         sta HPOSP1
-        lda position_2,x
+        lda #64+4*17
         sta HPOSP2
         lda #64                         ; (the cockpit moves player 0 while it is drawn)
         sta HPOSP0
-        lda shapes_low,x
+        lda #<shapes_hud
         sta ptr1
-        lda shapes_high,x
+        lda #>shapes_hud
         sta ptr1+1
-        lda interrupt_lines,x
-        sta n0
-        txa
-        asl @
-        sta n1                          ; the title: two lines before a new band
         lda #<[PM_MEMORY+$300+COLOR_LINE]
         sta ptr2
         lda #>[PM_MEMORY+$300]
@@ -349,46 +342,60 @@ pc2     lda (ptr1),y
         inc ptr2+1
         dex
         bne pc1
-        lda #<cockpit_list              ; ---- on which lines the interrupt comes
+        ldx #7                          ; an interrupt on the last line of every 8
+        ldy #64
+        bne panel_interrupts
+
+; the title: no players, only bars of colour. An interrupt every 4 lines, on the line before a bar; the last one ends the colours
+titleColors
+        jsr panelPlain
+        lda #<title_colors
+        sta color_interrupt+1
+        lda #>title_colors
+        sta color_interrupt+2
+        ldx #3
+        ldy #48
+
+; X = 7 or 3: interrupts on the last line of every 8 or 4; Y = lines of the cockpit part that have them
+panel_interrupts
+        stx n0
+        sty n1
+        lda #<cockpit_list
         sta ptr2
         lda #>cockpit_list
         sta ptr2+1
         ldx #0
-pc3     inx                             ; number of the next line
+pc3     lda #$4F
+        sta n2
+        cpx n1
+        bcs pc5
+        cpx #61                         ; (never on the last two: the blank line below has its own)
+        bcs pc5
         txa
-        clc
-        adc n1
         and n0
-        cmp #1                          ; carry clear: a multiple of 8 or, for the title, of 4
-        lda #$4F
-        bcs *+4
+        cmp n0
+        bne pc5
         lda #$CF
+        sta n2
+pc5     lda n2
         ldy #0
         sta (ptr2),y
-        cpx #2                          ; the title: only the first one, it stays for the whole logo
-        bne *+10
-        lda n1
-        beq *+6
-        lda #$FF
-        sta n0
         lda ptr2
         clc
         adc #3
         sta ptr2
-        cpx #62                         ; (never on the last two: the blank line below has its own)
+        inx
+        cpx #62
         bne pc3
 pc4     lda VCOUNT                      ; start below the cockpit, too
         cmp #END_VCOUNT+2
         bcc pc4
+        .ifdef TEST_NO_TITLE_COLORS     ; tools/real_atari.py
+        lda n0
+        cmp #3
+        beq pc6
+        .endif
         lda #$C0
         sta NMIEN
-        rts
-color_handler_low       dta <cockpit_colors,<title_colors
-color_handler_high      dta >cockpit_colors,>title_colors
-position_1              dta 64+4*9,64+4*8
-position_2              dta 64+4*17,64+4*16
-shapes_low              dta <shapes_hud,<shapes_title
-shapes_high             dta >shapes_hud,>shapes_title
-interrupt_lines         dta 7,3
+pc6     rts
 shapes_hud              ins 'gen/pm_hud.bin'
-shapes_title            ins 'gen/pm_title.bin'

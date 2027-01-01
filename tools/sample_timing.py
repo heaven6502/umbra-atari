@@ -8,7 +8,7 @@ def quiet(a):
 num = lambda v: int(str(v).strip('$'), 16) if str(v).startswith('$') else int(v)
 def bank(a, n): a.hwpoke(0xD301, a.peek(LAB['bank_table'] + n)[0])
 def measure(a, rounds=16):
-    pc = (LAB['sample_address'] + 2, LAB['title_sample_write']); d = collections.Counter(); lost = 0
+    pc = (LAB['sample_address'] + 2,); d = collections.Counter(); lost = 0
     for i in range(rounds):
         a.frame(7); w = [num(x['cycle']) for x in a.history(4096) if num(x['pc']) in pc]
         d.update(t % 912 for t in w); lost += round((w[-1] - w[0]) / 912) + 1 - len(w)

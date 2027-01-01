@@ -50,29 +50,29 @@ Hires on the Atari (ANTIC mode F) knows one colour. But a **player on top gives 
 With fourfold width one bit of a player covers exactly one column of characters.
 
 - **Cockpit:** four players, and the four missiles as a fifth colour. An interrupt changes the hues every 8 lines.
-- **Logo:** one object per letter. The letters lean, so the objects move every 4 lines.
+- **Logo:** no players, but the colour of the whole line, changed every 4 lines: bars of colour with the logo in front.
 - **Planet at the station:** two players lie on top of each other on each half. Where they overlap the Atari ORs their hues, which makes **three colours out of two**.
   Every 2 lines they move along the edge of the disc. Which cell gets which colour is measured from the finished picture.
 
 In flight the view stays black and white: there the picture moves too much for shapes of players that would have to be made anew every time.
 
-## The title music and why it crackled
+## The title music: why it crackled, and why it crashed
 
 The title uses all of POKEY: a 16 bit lead, noise, and 4 bit samples every 8 lines. The lead sounds like a SID, because a timer interrupt gives the two halves of its wave different lengths.
 
 Every single half wave needs its interrupt in time. Next to the logo that went wrong: the colour interrupt used about 310 of every 456 cycles, up to **18 % of the half waves there got the wrong length**,
 and that 50 times a second. This was the crackle.
 
-What did not work: letting each colour interrupt also serve the music at its end. What did: **one routine that keeps the processor for all 44 lines of the logo** and does everything on fixed lines.
+The first cure was clever: **one routine that kept the processor for all 44 lines of the logo**, moved a player per letter, changed the colours and served the music at fixed lines.
+It sounded right, and it passed every test in the emulator. **On a real Atari the title crashed after a few seconds.**
 
-| Line of each band of 4 | Work |
-|---|---|
-| 1 | move the players |
-| 2 | colours |
-| 3 | lead, if its timer has run out |
-| 4 | sample, if its timer has run out |
+One weakness could be proved. When a timer interrupt starts in exactly the cycle in which ANTIC asks for its own, the 6502 loses ANTIC's. One loss was enough: the long routine then started below the logo
+and ran into the vertical blank, which took it for a music interrupt and changed the wrong bytes of the stack. Repairing that alone did not stop the crash on the real machine.
 
-After that no wrong half wave was found in several hundred. A nasty detail: if this routine starts in the middle of a music interrupt, it finishes that one's work and corrects the return address on the stack. See [title_kernel.asm](atari/title_kernel.asm).
+So the clever parts went. Now there are no players in the title, only a short interrupt every 4 lines that changes three colours. It reads from the beam which bar it is, so a lost interrupt costs one bar for one frame.
+And a vertical blank that comes in the middle of a music interrupt sets a flag instead of changing return addresses. The music waits less than before: 301 cycles at most instead of 551.
+
+The test for it takes interrupts away, one by one and all together. See [dli_loss.py](tools/dli_loss.py).
 
 ## The AY music on POKEY
 

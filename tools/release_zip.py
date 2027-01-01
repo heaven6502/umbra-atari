@@ -20,7 +20,8 @@ Title music player: Hardbass tracker by Heaven, based on the bass routine by HAR
 Docking music: The Blue Danube, Johann Strauss
 Unpacker: Exomizer 3 by Magnus Lind
 
-Tested in the Altirra emulator only, not on a real Atari and not on NTSC.
+Developed and tested in the Altirra emulator. Versions 1.0 and 1.1 crashed at the title
+screen on a real Atari, fixed in 1.2. NTSC was tried in the emulator only.
 Licence: MIT, see LICENSE.txt
 """ % v
 out = R / ('build/umbra_atari_%s.zip' % v)
